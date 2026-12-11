@@ -1,4 +1,3 @@
-import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
@@ -31,15 +30,19 @@ buildscript {
         classpath(libs.buildtool.jdom2)
         classpath(libs.buildtool.commons.lang3)
         classpath(libs.buildtool.httpclient)
+        // Dokka's runtime resolves jackson 2.22.2 (flagged); pin the
+        // patched line on this script classpath too. The same force
+        // lives in the library convention plugin (Dokka configurations)
+        // and in build-logic. Keep in step with buildtool-jackson.
+        classpath(libs.buildtool.jackson.core)
+        classpath(libs.buildtool.jackson.databind)
     }
 }
 
 plugins {
-    // maven-publish FIRST: AGP only creates the singleVariant
-    // publication if the publishing plugin is already applied when
-    // the Android library plugin is applied (via the convention
-    // plugin below). The other order silently publishes nothing.
-    id("maven-publish")
+    // The library convention plugin applies com.android.library,
+    // vanniktech maven-publish, Dokka and BCV (see
+    // build-logic/convention/src/main/kotlin/auricvex.android.library.gradle.kts).
     id("auricvex.android.library")
     alias(libs.plugins.detekt)
     alias(libs.plugins.ktlint)
@@ -47,33 +50,79 @@ plugins {
 
 android {
     namespace = "dev.auricvex.uniffi"
+}
 
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-            withJavadocJar()
+// Publishing: vanniktech gradle-maven-publish 0.37.0 + Dokka 2.3.0.
+// vanniktech creates the ONE release-variant publication (named
+// `maven`) internally — AAR (with both ABIs' .so) + sources jar +
+// Javadoc jar (real Dokka HTML) + POM + .module. There is deliberately
+// no `maven-publish` plugin, no singleVariant block and no
+// afterEvaluate hand-declared MavenPublication here: AGP 9.5.3's
+// singleVariant creates NO MavenPublication by itself, so the old
+// hand-rolled block was the only publication; keeping it alongside
+// vanniktech would publish the same artifacts twice under two
+// publications. The hand-rolled pattern is the documented fallback if
+// vanniktech ever fights a future AGP (see AGENTS.md §7).
+// Coordinates mirror the template identity: groupId is the Kotlin
+// package, artifactId the kebab-case name (both renamed by
+// scripts/rename.sh). The version here is the canonical release
+// version; the workspace version in the root Cargo.toml must match it
+// — release.yml fails if tag, coordinates() and Cargo.toml disagree.
+mavenPublishing {
+    coordinates("dev.auricvex.uniffi", "android-uniffi-template", "0.1.0")
+    pom {
+        name = "Android Uniffi Template"
+        description = "An Android library template with a Rust core exposed to Kotlin " +
+            "via Mozilla UniFFI (MPL-2.0), shipped as an AAR with native libraries " +
+            "for arm64-v8a and x86_64."
+        inceptionYear = "2026"
+        url = "https://github.com/auricvex/android-uniffi-template"
+        licenses {
+            license {
+                name = "The Apache License, Version 2.0"
+                url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                distribution = "repo"
+            }
+            license {
+                name = "The MIT License"
+                url = "https://opensource.org/licenses/MIT"
+                distribution = "repo"
+            }
         }
+        developers {
+            developer {
+                id = "auricvex"
+                name = "Ade M Ramdani"
+                url = "https://github.com/auricvex"
+            }
+        }
+        scm {
+            url = "https://github.com/auricvex/android-uniffi-template"
+            connection = "scm:git:git://github.com/auricvex/android-uniffi-template.git"
+            developerConnection = "scm:git:ssh://git@github.com/auricvex/android-uniffi-template.git"
+        }
+    }
+    // Manual release: the deployment sits in the Central Portal until
+    // it is published there by hand -- nothing auto-releases. The
+    // Release workflow supplies credentials from repository secrets;
+    // see RELEASING.md. Signing only when a key is present, so local
+    // publishToMavenLocal stays unsigned and credential-free.
+    publishToMavenCentral()
+    if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+        signAllPublications()
     }
 }
 
-// The Maven publication for the release variant. `from(components[...])`
-// takes the AAR plus the sources and Javadoc jars that singleVariant
-// (above) attached to the release component. Coordinates mirror the
-// template identity: groupId is the Kotlin package, artifactId the
-// kebab-case name (both renamed by scripts/rename.sh), version the
-// Cargo version in the root Cargo.toml — move them together.
-// afterEvaluate: AGP creates the `release` component when variants
-// are created, so `components["release"]` does not exist yet at
-// script-body time.
-afterEvaluate {
-    publishing {
-        publications {
-            create<MavenPublication>("release") {
-                from(components["release"])
-                groupId = "dev.auricvex.uniffi"
-                artifactId = "android-uniffi-template"
-                version = "0.1.0"
-            }
+// Dokka documents the hand-written facade only. The generated UniFFI
+// bindings are public bytecode in an `.internal` package (UniFFI emits
+// no internal visibility), so without this they would leak into the
+// published Javadoc jar as if they were API. The BCV gate excludes the
+// same package (see the library convention plugin).
+dokka {
+    dokkaSourceSets.configureEach {
+        perPackageOption {
+            matchingRegex.set("dev\\.auricvex\\.uniffi\\.internal.*")
+            suppress.set(true)
         }
     }
 }

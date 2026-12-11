@@ -9,6 +9,19 @@ androidx-test-junit = "1.3.0"
 androidx-test-runner = "1.7.0"
 detekt = "1.23.8"
 ktlint = "14.2.0"
+# Publishing (vanniktech 0.37.0 + Dokka 2.3.0) and the BCV gate
+# (0.18.2): mirrored here for Dependabot surface — the effective
+# pins live in build-logic/convention/build.gradle.kts, move them
+# together (same rule as the AGP markers and the Compose BOM).
+vanniktech = "0.37.0"
+dokka = "2.3.0"
+bcv = "0.18.2"
+# Version-only mirrors, no [libraries] entries: kotlin-metadata-jvm and
+# asm are pinned as literals in build-logic/convention/build.gradle.kts
+# (the BCV ABI worker needs them at runtime). Kept here for Dependabot
+# surface; move them together with the build-logic literals.
+kotlin-metadata-jvm = "2.5.0"
+asm = "9.11.1"
 # Patched versions of transitive build-tooling deps (guava, Bouncy
 # Castle, jose4j, JDOM, Commons Lang, HttpClient). AGP / the Kotlin
 # plugin pull old, Dependabot-flagged versions onto the buildscript
@@ -19,6 +32,7 @@ buildtool-jose4j = "0.9.6"
 buildtool-jdom2 = "2.0.6.1"
 buildtool-commons-lang3 = "3.18.0"
 buildtool-httpclient = "4.5.14"
+buildtool-jackson = "2.22.3"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
@@ -38,6 +52,8 @@ buildtool-jose4j = { module = "org.bitbucket.b_c:jose4j", version.ref = "buildto
 buildtool-jdom2 = { module = "org.jdom:jdom2", version.ref = "buildtool-jdom2" }
 buildtool-commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "buildtool-commons-lang3" }
 buildtool-httpclient = { module = "org.apache.httpcomponents:httpclient", version.ref = "buildtool-httpclient" }
+buildtool-jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "buildtool-jackson" }
+buildtool-jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "buildtool-jackson" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -45,3 +61,6 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
+# Publishing plugins (effective pin in build-logic; see [versions]).
+vanniktech-maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktech" }
+dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
