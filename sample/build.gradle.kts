@@ -19,6 +19,11 @@ buildscript {
         classpath(libs.buildtool.jdom2)
         classpath(libs.buildtool.commons.lang3)
         classpath(libs.buildtool.httpclient)
+        // Dokka's runtime (via the build-logic convention classpath)
+        // resolves jackson 2.22.2 (flagged); pin the patched line on
+        // every script classpath. Keep in step with buildtool-jackson.
+        classpath(libs.buildtool.jackson.core)
+        classpath(libs.buildtool.jackson.databind)
     }
 }
 

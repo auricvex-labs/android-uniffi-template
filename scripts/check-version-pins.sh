@@ -147,9 +147,11 @@ check_present() {
         fail=1
     fi
 }
-check_present "buildscript-classpath jackson pins" library/build.gradle.kts \
-    "classpath(libs.buildtool.jackson.core)" \
-    "classpath(libs.buildtool.jackson.databind)"
+for file in build.gradle.kts library/build.gradle.kts sample/build.gradle.kts; do
+    check_present "buildscript-classpath jackson pins" "$file" \
+        "classpath(libs.buildtool.jackson.core)" \
+        "classpath(libs.buildtool.jackson.databind)"
+done
 for file in build.gradle.kts library/build.gradle.kts sample/build.gradle.kts; do
     check_present "buildscript-classpath buildtool pins" "$file" \
         "classpath(libs.buildtool.guava)" \
