@@ -1,0 +1,167 @@
+name: CI
+
+# One consolidated workflow instead of one file per stage: GitHub bills
+# per job rounded up to the minute, so many tiny jobs cost far more quota
+# than the compute they use. Three jobs cover everything: Lint, Test,
+# Build. This template is a Rust + Android hybrid, so Lint and Build set
+# up both toolchains; Test is pure Rust.
+#
+# Each Gradle job restores the shared Gradle cache (dependencies, wrapper,
+# and the local build cache) and each Rust job the shared cargo cache.
+# Only main writes them — PRs restore read-only so they cannot evict them
+# from the 10 GB cache quota. Configuration cache is on: the build is
+# verified to store and reuse it, so no --no-configuration-cache.
+#
+# Unlike the pure-Kotlin templates, the NDK is installed explicitly with
+# sdkmanager: AGP downloads the pinned SDK platform/build-tools on the
+# runner, but the cargo-ndk build needs the pinned NDK present.
+#
+# Instrumented tests (:sample:connectedDebugAndroidTest) are NOT in CI:
+# GitHub Linux runners have no hardware acceleration (no KVM), so the
+# emulator never boots there. They run locally on an emulator only.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "*.md"
+      - "**/*.md"
+      - "LICENSE*"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "*.md"
+      - "**/*.md"
+      - "LICENSE*"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same branch — saves minutes, avoids races.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Incremental compilation only helps repeated local builds; in CI it
+  # bloats the cache. Reduced debuginfo speeds up linking.
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      # Formatting policy is nightly rustfmt (see justfile / AGENTS.md);
+      # a minimal nightly with only rustfmt is enough.
+      - name: Install nightly rustfmt
+        run: rustup toolchain install nightly --profile minimal --component rustfmt --no-self-update
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ci
+          # Only main writes the shared cache; PRs restore it read-only
+          # so they cannot evict it from the 10 GB cache quota.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: false
+      - name: Check version pins
+        run: ./scripts/check-version-pins.sh
+      - name: Check formatting
+        run: cargo +nightly fmt --all --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --all-features --locked
+      - name: Build documentation
+        run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
+      - uses: taiki-e/install-action@cargo-deny
+      - name: Check dependency licenses
+        run: cargo deny check licenses
+      # Android lint/detekt/ktlint and apiCheck compile the library, which
+      # builds the Rust core and generates the UniFFI bindings first — so
+      # the NDK, Rust Android targets, and cargo-ndk are needed here too,
+      # not just in Build. Versions must stay in sync with
+      # gradle/libs.versions.toml (ndk) and the convention plugin.
+      - name: Install Android NDK and platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370" "platforms;android-37.2" "build-tools;37.0.0"
+      - name: Add Rust Android targets
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version 4.1.2 --locked
+      - name: Run Android lint, detekt, ktlint, and API check
+        run: ./gradlew :library:lintRelease :sample:lintDebug :library:detekt :sample:detekt :library:ktlintCheck :sample:ktlintCheck :library:apiCheck
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ci
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: false
+      - name: Run tests
+        run: cargo test --workspace --all-targets --all-features --locked
+      # `--all-targets` does not run doc tests; the doc examples are part
+      # of the public API contract and must run too.
+      - name: Run doc tests
+        run: cargo test --workspace --doc --all-features --locked
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Separate from Lint/Test's `ci` cache: this job's target dir
+          # holds the Android-target artifacts, theirs the host ones, and
+          # sharing one key would let each evict the other.
+          shared-key: ci-android
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: false
+      # Versions must stay in sync with gradle/libs.versions.toml (ndk)
+      # and the convention plugin.
+      - name: Install Android NDK and platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370" "platforms;android-37.2" "build-tools;37.0.0"
+      - name: Add Rust Android targets
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version 4.1.2 --locked
+      - name: Assemble library AAR and sample APK
+        run: ./gradlew :library:assembleRelease :sample:assembleDebug
+      - name: Check 16 KB alignment
+        run: ./scripts/check-16k-alignment.sh library/build/jniLibs/arm64-v8a/libandroid_uniffi_template.so library/build/jniLibs/x86_64/libandroid_uniffi_template.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: library-release-aar
+          path: library/build/outputs/aar/library-release.aar

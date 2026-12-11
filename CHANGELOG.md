@@ -14,4 +14,13 @@ for the Kotlin API surface (the Rust API is not published).
   (`greet`, `Greeting`, `Formality`, `GreetError`, `Greeter`), Android
   library module with a hand-written Kotlin facade, Compose sample app
   with an instrumented test, cargo-ndk + bindgen Gradle tasks,
-  rename script, and per-stage CI.
+  rename script, and consolidated CI.
+
+### Changed
+
+- CI consolidated into one workflow (`ci.yml`: Lint, Test, Build)
+  replacing the per-stage `check`/`test`/`build` workflows, with
+  Gradle and cargo caches written only by `main`. The weekly
+  `audit` workflow now also runs OSV-Scanner over the Gradle
+  dependency graph (lockfiles generated in-job) alongside
+  `cargo audit`, and no longer runs on pull requests.
