@@ -25,7 +25,8 @@ these notes explain the rules it is built on, so a rename keeps them.
   (`rustfmt.toml` uses unstable options stable ignores).
 - JDK 17, AGP 9.5.3, Gradle 9.9.4, NDK r30 LTS (`30.0.16248370`),
   `cargo-ndk` 4.1.2, targets `aarch64-linux-android` +
-  `x86_64-linux-android`.
+  `x86_64-linux-android`, vanniktech maven-publish 0.37.0, Dokka
+  2.3.0, BCV 0.18.2.
 - AGP 9 has Kotlin built in: never apply
   `org.jetbrains.kotlin.android`. AGP markers and the Compose BOM are
   pinned in `build-logic/convention/build.gradle.kts`, not in the
@@ -130,16 +131,57 @@ split, not a v1 feature: they need Xcode/macOS.
 
 - v1: AAR + `publishToMavenLocal` (for external consumers);
   `sample/` consumes the library via `project(":library")`.
-- Maven Central is a separate step: claim a namespace, add GPG
-  signing, wire the Central Portal credentials. The library module
-  already emits sources and Javadoc jars for the release variant.
-- Version bumps: workspace `Cargo.toml` version + `CHANGELOG.md` +
-  a `v<version>` tag in one commit; the Release workflow builds the
-  AAR and attaches it to the GitHub Release.
+- Publishing is vanniktech maven-publish 0.37.0 + Dokka 2.3.0,
+  applied by the library convention plugin (markers pinned in
+  `build-logic`); coordinates + POM live in the `mavenPublishing`
+  block in `library/build.gradle.kts`. vanniktech creates the ONE
+  release-variant publication (named `maven`) internally — AAR with
+  both ABIs' `.so`, sources jar, Javadoc jar (Dokka HTML, facade
+  only: the generated `.internal` package is suppressed), POM (with
+  the JNA runtime dependency) and `.module`. There is no
+  `singleVariant` block, no `afterEvaluate`, no hand-declared
+  `MavenPublication`: AGP 9.5.3's `singleVariant` creates no
+  publication by itself, so the old hand-rolled `afterEvaluate`
+  publication was the only one — keeping it next to vanniktech would
+  publish the same artifacts twice. The hand-rolled pattern
+  (`maven-publish` + `singleVariant("release")` + `afterEvaluate`
+  publication) is the documented fallback if vanniktech ever fights a
+  future AGP. GroupId is the Kotlin package, artifactId the
+  kebab-case name (both renamed by `scripts/rename.sh`).
+- Maven Central release is wired: `publishToMavenCentral()` (manual
+  release — publish by hand in the Central Portal), tag-triggered
+  `release.yml` (full Rust + Android + 16K + `apiCheck` gate,
+  dry-run dispatch defaulting to true, changelog section required).
+  Signing applies only when a key is present, so local
+  `publishToMavenLocal` stays unsigned and credential-free.
+  One-time namespace/GPG/secrets setup: `RELEASING.md`. Never tag or
+  publish without the owner's explicit approval.
+- BCV 0.18.2 gates the facade ABI: hand-rolled `apiBuild` /
+  `apiCheck` / `apiDump` in the library convention plugin, because
+  BCV's own registration never fires under AGP 9 (BCV#312). The
+  generated bindings are public bytecode, so the wiring excludes the
+  `.internal` package via `ignoredPackages` — the committed
+  `library/api/library.api` dump must contain the facade only; if
+  generated types ever appear in it, that exclusion broke. `check`
+  depends on `apiCheck`. Workflow: change the facade, run
+  `:library:apiDump` (separate invocation) to rewrite the dump,
+  commit it. Never run `apiDump` and `apiCheck` in one invocation. A
+  missing `.api` file fails `apiCheck` closed, never vacuously
+  green.
+- Version source: `coordinates()` in `library/build.gradle.kts` is
+  canonical for the Maven artifact; the workspace version in the
+  root `Cargo.toml` versions the Rust core inside it. They are the
+  same release, so a bump moves both, plus `CHANGELOG.md`, plus a
+  `v<version>` tag, in one commit — `release.yml` fails unless tag,
+  coordinates and `Cargo.toml` all agree.
 
 ## Definition of done
 
-`just ci` passes; `just licenses` and `just audit` pass; no file
-over 350 code lines; the rename script works on a copy; the sample
-installs and launches on the emulator with no `FATAL`; the 16K
-check passes on both release `.so` files; CI is green.
+`just ci` passes; `just licenses` and `just audit` pass;
+`:library:apiCheck` passes and `library/api/library.api` contains
+the facade only; `publishToMavenLocal` lands the AAR (both ABIs'
+`.so`, facade + generated classes) + sources + Javadoc jars + POM +
+`.module` under `dev/auricvex/uniffi/android-uniffi-template/0.1.0/`;
+no file over 350 code lines; the rename script works on a copy; the
+sample installs and launches on the emulator with no `FATAL`; the
+16K check passes on both release `.so` files; CI is green.
