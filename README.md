@@ -91,7 +91,7 @@ before you add your own code, then run `just ci`.
 
 - `just ci` — the gate: version-pins check, fmt, clippy, Rust tests
   (unit, integration, and doc examples), doc, lint, detekt, ktlint,
-  assemble, 16K check.
+  `apiCheck`, assemble, 16K check.
 - `just licenses` / `just audit` — dependency licenses / advisories.
 - `./gradlew :library:generateUniffiBindings` — rebuild the `.so`
   files and regenerate the Kotlin bindings. The bindings are generated
@@ -141,8 +141,9 @@ Do not downgrade the NDK below r28 without adding the
 ## CI
 
 One consolidated `ci` workflow on `push` / `pull_request` to `main`
-with three jobs: Lint (version pins, fmt, clippy, licenses, Android
-lint, detekt, ktlint, `apiCheck`), Test (Rust tests, doc), and Build
+with three jobs: Lint (version pins, fmt, clippy, licenses, doc,
+Android lint, detekt, ktlint, `apiCheck`), Test (Rust tests and doc
+tests), and Build
 (AAR + sample APK, 16K check, AAR artifact). Gradle and cargo caches
 are written only by `main`. The `audit` workflow runs weekly (and on
 dispatch): `cargo audit` plus OSV-Scanner over the Gradle dependency

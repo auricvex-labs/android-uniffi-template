@@ -83,9 +83,10 @@ bindings:
 android-build:
     ./gradlew :library:assembleRelease :sample:assembleDebug
 
-# Lint, detekt and ktlint on the hand-written Kotlin only.
+# Lint, detekt, ktlint and the BCV apiCheck gate on the hand-written
+# Kotlin facade only (generated bindings are excluded from all four).
 android-check:
-    ./gradlew :library:lintRelease :sample:lintDebug :library:detekt :sample:detekt :library:ktlintCheck :sample:ktlintCheck
+    ./gradlew :library:lintRelease :sample:lintDebug :library:detekt :sample:detekt :library:ktlintCheck :sample:ktlintCheck :library:apiCheck
 
 # Verify 16 KB page alignment on the release .so files.
 check-16k:

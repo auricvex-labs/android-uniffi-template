@@ -55,11 +55,17 @@ APP_CONV=build-logic/convention/src/main/kotlin/auricvex.android.application.gra
 # bumps only the catalog changes nothing.
 check "agp" "$(toml_version agp)" "$BL" \
     "com.android.application:com.android.application.gradle.plugin:" \
-    "com.android.library:com.android.library.gradle.plugin:"
+    "com.android.library:com.android.library.gradle.plugin:" \
+    "com.android.tools.build:gradle:"
 check "agp" "$(toml_version agp)" README.md "AGP (\`"
 check "agp" "$(toml_version agp)" AGENTS.md "AGP "
 check "kotlin" "$(toml_version kotlin)" "$BL" \
-    "org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:"
+    "org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:" \
+    "org.jetbrains.kotlin:kotlin-gradle-plugin:" \
+    "org.jetbrains.kotlin:kotlin-metadata-jvm:"
+# The catalog kotlin-metadata-jvm mirror must track kotlin too.
+check "kotlin-metadata-jvm" "$(toml_version kotlin)" gradle/libs.versions.toml \
+    'kotlin-metadata-jvm = "'
 
 # Compose BOM: pinned only in the application convention plugin;
 # README mirrors it. (No catalog entry on purpose.)
@@ -168,8 +174,6 @@ check "dokka" "$(toml_version dokka)" "$BL" \
     "org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin:"
 check "bcv" "$(toml_version bcv)" "$BL" \
     "org.jetbrains.kotlinx:binary-compatibility-validator:"
-check "kotlin-metadata-jvm" "$(toml_version kotlin-metadata-jvm)" "$BL" \
-    "org.jetbrains.kotlin:kotlin-metadata-jvm:"
 check "asm" "$(toml_version asm)" "$BL" \
     "org.ow2.asm:asm:" "org.ow2.asm:asm-tree:"
 for file in "$BL" "$LIB_CONV"; do

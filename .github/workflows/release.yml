@@ -87,6 +87,9 @@ jobs:
       - run: rustup toolchain install nightly --profile minimal --component rustfmt
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Only main writes the cache; tag/dispatch runs restore only.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - run: rustup target add aarch64-linux-android x86_64-linux-android
 
@@ -184,14 +187,17 @@ jobs:
             exit 1
           fi
 
-      # The full gate, same as `just ci` plus apiCheck and the version
-      # pin guard: nothing publishes that would not pass CI.
+      # The full gate, same as `just ci` plus the licenses check CI
+      # Lint runs: nothing publishes that would not pass CI.
+      - uses: taiki-e/install-action@cargo-deny
+
       - name: Run check gate
         run: |
           set -euo pipefail
           ./scripts/check-version-pins.sh
           cargo +nightly fmt --all --check
           cargo clippy --workspace --all-targets --all-features --locked
+          cargo deny check licenses
           cargo test --workspace --all-targets --all-features --locked
           cargo test --workspace --doc --all-features --locked
           RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
