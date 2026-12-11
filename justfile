@@ -92,9 +92,15 @@ check-16k:
     ./scripts/check-16k-alignment.sh library/build/jniLibs/arm64-v8a/libandroid_uniffi_template.so
     ./scripts/check-16k-alignment.sh library/build/jniLibs/x86_64/libandroid_uniffi_template.so
 
+# Guard that duplicated version pins (build-logic markers, NDK,
+# cargo-ndk, UniFFI, Gradle wrapper, buildtool forces) match their
+# canonical homes; a bump touching only one copy fails here.
+check-pins:
+    ./scripts/check-version-pins.sh
+
 # ---- Combined ----
 
-ci: fmt-check clippy test doc android-check android-build check-16k
+ci: check-pins fmt-check clippy test doc android-check android-build check-16k
 
 fix: clippy-fix fmt
 

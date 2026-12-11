@@ -13,8 +13,8 @@ ktlint = "14.2.0"
 # Castle, jose4j, JDOM, Commons Lang, HttpClient). AGP / the Kotlin
 # plugin pull old, Dependabot-flagged versions onto the buildscript
 # classpath; the buildscript blocks below pin the fixed ones.
-buildtool-guava = "33.7.2-jre"
-buildtool-bouncycastle = "1.85"
+buildtool-guava = "33.8.0-jre"
+buildtool-bouncycastle = "1.87"
 buildtool-jose4j = "0.9.6"
 buildtool-jdom2 = "2.0.6.1"
 buildtool-commons-lang3 = "3.18.0"
