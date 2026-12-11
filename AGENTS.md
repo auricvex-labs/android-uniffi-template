@@ -23,7 +23,7 @@ these notes explain the rules it is built on, so a rename keeps them.
 
 - Rust 1.100.1 pinned in `rust-toolchain.toml`; nightly rustfmt only
   (`rustfmt.toml` uses unstable options stable ignores).
-- JDK 17, AGP 9.5.3, Gradle 9.9.3, NDK r30 LTS (`30.0.16248370`),
+- JDK 17, AGP 9.5.3, Gradle 9.9.4, NDK r30 LTS (`30.0.16248370`),
   `cargo-ndk` 4.1.2, targets `aarch64-linux-android` +
   `x86_64-linux-android`.
 - AGP 9 has Kotlin built in: never apply
