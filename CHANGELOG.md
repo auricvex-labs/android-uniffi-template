@@ -8,6 +8,8 @@ for the Kotlin API surface (the Rust API is not published).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
 ### Added
 
 - Maven Central publishing via vanniktech gradle-maven-publish
