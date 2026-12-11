@@ -73,7 +73,7 @@ check "ndk" "$ndk_version" "$LIB_CONV" 'ndkVersion = "'
 check "ndk" "$ndk_version" scripts/check-prereqs.sh \
     "ndk/" "NDK " "ndk;"
 check "ndk" "$ndk_version" scripts/generate-bindings.sh "ndk/"
-for wf in .github/workflows/build.yml .github/workflows/check.yml .github/workflows/release.yml; do
+for wf in .github/workflows/ci.yml .github/workflows/audit.yml .github/workflows/release.yml; do
     check "ndk" "$ndk_version" "$wf" '"ndk;'
 done
 check "ndk" "$ndk_version" README.md "(\`"
@@ -82,7 +82,7 @@ check "ndk" "$ndk_version" AGENTS.md "(\`"
 # cargo-ndk: justfile setup is canonical; CI install lines, the
 # prereqs hint, and the docs mirror it.
 cargo_ndk_version=$(grep -Eo 'cargo install cargo-ndk --version [0-9][^ ]*' justfile | head -n 1 | awk '{print $NF}' || true)
-for wf in .github/workflows/build.yml .github/workflows/check.yml .github/workflows/release.yml; do
+for wf in .github/workflows/ci.yml .github/workflows/release.yml; do
     check "cargo-ndk" "$cargo_ndk_version" "$wf" "cargo install cargo-ndk --version "
 done
 check "cargo-ndk" "$cargo_ndk_version" scripts/check-prereqs.sh \
@@ -141,6 +141,9 @@ check_present() {
         fail=1
     fi
 }
+check_present "buildscript-classpath jackson pins" library/build.gradle.kts \
+    "classpath(libs.buildtool.jackson.core)" \
+    "classpath(libs.buildtool.jackson.databind)"
 for file in build.gradle.kts library/build.gradle.kts sample/build.gradle.kts; do
     check_present "buildscript-classpath buildtool pins" "$file" \
         "classpath(libs.buildtool.guava)" \
@@ -150,6 +153,32 @@ for file in build.gradle.kts library/build.gradle.kts sample/build.gradle.kts; d
         "classpath(libs.buildtool.jdom2)" \
         "classpath(libs.buildtool.commons.lang3)" \
         "classpath(libs.buildtool.httpclient)"
+done
+
+
+# Publishing: vanniktech / Dokka / BCV plugin markers and the BCV ABI
+# worker runtime (kotlin-metadata-jvm, ASM) are literals in build-logic;
+# the catalog [versions] entries mirror them for Dependabot surface.
+# Jackson is forced in build-logic and in the library convention plugin
+# (Dokka runtime) and read from the catalog on the library buildscript
+# classpath. Move every copy together.
+check "vanniktech" "$(toml_version vanniktech)" "$BL" \
+    "com.vanniktech.maven.publish:com.vanniktech.maven.publish.gradle.plugin:"
+check "dokka" "$(toml_version dokka)" "$BL" \
+    "org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin:"
+check "bcv" "$(toml_version bcv)" "$BL" \
+    "org.jetbrains.kotlinx:binary-compatibility-validator:"
+check "kotlin-metadata-jvm" "$(toml_version kotlin-metadata-jvm)" "$BL" \
+    "org.jetbrains.kotlin:kotlin-metadata-jvm:"
+check "asm" "$(toml_version asm)" "$BL" \
+    "org.ow2.asm:asm:" "org.ow2.asm:asm-tree:"
+for file in "$BL" "$LIB_CONV"; do
+    check "buildtool-jackson" "$(toml_version buildtool-jackson)" "$file" \
+        "com.fasterxml.jackson.core:jackson-core:" \
+        "com.fasterxml.jackson.core:jackson-databind:" \
+        "com.fasterxml.jackson.dataformat:jackson-dataformat-xml:" \
+        "com.fasterxml.jackson.module:jackson-module-kotlin:" \
+        "com.fasterxml.jackson:jackson-bom:"
 done
 
 exit "$fail"

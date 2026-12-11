@@ -8,7 +8,9 @@
 #   android-uniffi-template -> <new-kebab-name>
 #   android_uniffi_template -> <new-snake-name>
 #   Android Uniffi Template -> <New Title Case Name>
-#   dev.auricvex.uniffi -> <new-package-id>
+#   dev.auricvex.uniffi -> <new-package-id> (also the slash form in
+#   library/api/library.api and the escaped-dot form in the Dokka
+#   perPackageOption regex)
 # and renames:
 #   rust/android-uniffi-template -> rust/<new-kebab-name>
 #   <module>/src/.../dev/auricvex/uniffi -> <module>/src/.../<new package path>
@@ -30,6 +32,12 @@ fi
 NEW_KEBAB="$1"
 NEW_PACKAGE="$2"
 NEW_SNAKE="${NEW_KEBAB//-/_}"
+OLD_PACKAGE_PATH="${OLD_PACKAGE//.//}"
+NEW_PACKAGE_PATH="${NEW_PACKAGE//.//}"
+# Escaped-dot form as it appears in Kotlin string literals (the Dokka
+# matchingRegex in library/build.gradle.kts): dev\\.auricvex\\.uniffi
+OLD_PACKAGE_ESCAPED="$(printf '%s' "$OLD_PACKAGE" | sed 's/\./\\\\\\\\./g')"
+NEW_PACKAGE_ESCAPED="$(printf '%s' "$NEW_PACKAGE" | sed 's/\./\\\\\\\\./g')"
 
 # Title Case: split on '-', capitalize each word, join with spaces.
 NEW_TITLE=""
@@ -59,10 +67,13 @@ echo "Renaming $OLD_KEBAB -> $NEW_KEBAB ($NEW_SNAKE, $NEW_TITLE, $NEW_PACKAGE)"
 # GNU sed takes bare -i; BSD sed (macOS) requires an argument.
 if sed --version >/dev/null 2>&1; then SED_I=(-i); else SED_I=(-i ""); fi
 grep -rl -e "$OLD_KEBAB" -e "$OLD_SNAKE" -e "$OLD_TITLE" -e "$OLD_PACKAGE" \
+    -e "$OLD_PACKAGE_PATH" -e "$OLD_PACKAGE_ESCAPED" \
     --exclude-dir=.git --exclude-dir=target --exclude-dir=build \
     --exclude-dir=.gradle --exclude=rename.sh . | while IFS= read -r file; do
     sed "${SED_I[@]}" \
         -e "s/$OLD_TITLE/$NEW_TITLE/g" \
+        -e "s|$OLD_PACKAGE_ESCAPED|$NEW_PACKAGE_ESCAPED|g" \
+        -e "s|$OLD_PACKAGE_PATH|$NEW_PACKAGE_PATH|g" \
         -e "s/$OLD_PACKAGE/$NEW_PACKAGE/g" \
         -e "s/$OLD_KEBAB/$NEW_KEBAB/g" \
         -e "s/$OLD_SNAKE/$NEW_SNAKE/g" \
@@ -74,8 +85,8 @@ done
 mv "rust/$OLD_KEBAB" "rust/$NEW_KEBAB"
 
 # Move the Kotlin source trees to the new package path.
-OLD_PATH="${OLD_PACKAGE//.//}"
-NEW_PATH="${NEW_PACKAGE//.//}"
+OLD_PATH="$OLD_PACKAGE_PATH"
+NEW_PATH="$NEW_PACKAGE_PATH"
 for src_root in library/src/main/kotlin sample/src/main/kotlin sample/src/androidTest/kotlin; do
     if [ -d "$src_root/$OLD_PATH" ]; then
         mkdir -p "$(dirname "$src_root/$NEW_PATH")"

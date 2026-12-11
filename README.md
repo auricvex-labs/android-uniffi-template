@@ -21,8 +21,8 @@ and `Greeter` is the stateful version of the same API.
 | `sample/` | Compose sample app consuming `:library` (and its instrumented test) |
 | `build-logic/` | Convention plugins (AGP markers and the Compose BOM are pinned here, not in the version catalog) |
 | `gradle/libs.versions.toml` | Version catalog for everything else |
-| `scripts/` | `rename.sh`, `generate-bindings.sh`, `check-16k-alignment.sh`, `check-prereqs.sh` |
-| `.github/workflows/` | One workflow per stage (`check`, `test`, `build`, `audit`, `release`) + Dependabot weekly |
+| `scripts/` | `rename.sh`, `generate-bindings.sh`, `check-16k-alignment.sh`, `check-prereqs.sh`, `check-version-pins.sh` |
+| `.github/workflows/` | `ci` (Lint/Test/Build), weekly `audit`, tag `release` + Dependabot weekly |
 
 ## Requirements
 
@@ -89,8 +89,9 @@ before you add your own code, then run `just ci`.
 
 ## Development
 
-- `just ci` — the gate: fmt, clippy, Rust tests (unit, integration,
-  and doc examples), doc, lint, detekt, ktlint, assemble, 16K check.
+- `just ci` — the gate: version-pins check, fmt, clippy, Rust tests
+  (unit, integration, and doc examples), doc, lint, detekt, ktlint,
+  assemble, 16K check.
 - `just licenses` / `just audit` — dependency licenses / advisories.
 - `./gradlew :library:generateUniffiBindings` — rebuild the `.so`
   files and regenerate the Kotlin bindings. The bindings are generated
@@ -139,13 +140,13 @@ Do not downgrade the NDK below r28 without adding the
 
 ## CI
 
-One workflow per stage, all on `push` / `pull_request` to `main`:
-`check` (fmt, clippy, licenses, lint, detekt, ktlint), `test` (Rust
-tests, doc), `build` (AAR +
-sample APK, 16K check, AAR artifact),
-`audit` (weekly `cargo audit`), `release` (tag `v*` builds the AAR
-and attaches it to a GitHub Release). Dependabot runs weekly for
-cargo, gradle, and GitHub Actions.
+One consolidated `ci` workflow on `push` / `pull_request` to `main`
+with three jobs: Lint (version pins, fmt, clippy, licenses, Android
+lint, detekt, ktlint, `apiCheck`), Test (Rust tests, doc), and Build
+(AAR + sample APK, 16K check, AAR artifact). Gradle and cargo caches
+are written only by `main`. The `audit` workflow runs weekly (and on
+dispatch): `cargo audit` plus OSV-Scanner over the Gradle dependency
+graph. Dependabot runs weekly for cargo, gradle, and GitHub Actions.
 
 Instrumented tests (`:sample:connectedDebugAndroidTest`) run locally on
 the dev VM emulator only, not in CI: GitHub Linux runners have no
@@ -153,14 +154,23 @@ hardware acceleration, so the emulator never boots there.
 
 ## Publishing
 
-v1 publishes to Maven Local (`./gradlew :library:publishToMavenLocal`)
-for external consumers; the `sample/` module consumes the library
-directly via `project(":library")`. The
-library module is already configured for Maven Central
-(`singleVariant("release")` with sources and Javadoc jars); claiming a
-namespace, adding GPG signing, and wiring the Central Portal
-credentials is a separate, credentialled step — the same one the
-pure-Kotlin library template documents.
+`./gradlew :library:publishToMavenLocal` lands the AAR (both ABIs'
+`.so`, facade + generated bindings), sources jar, Javadoc jar (Dokka
+HTML for the facade only — the generated `.internal` package is
+suppressed), POM and `.module` in Maven Local; the `sample/` module
+consumes the library directly via `project(":library")`.
+
+Maven Central publishing is wired via vanniktech
+gradle-maven-publish: pushing a `v*` tag runs the full gate, uploads
+a signed deployment to the Central Portal (published there by hand —
+nothing auto-releases), and creates a GitHub Release with the
+changelog section as notes and the AAR attached. A dry-run dispatch
+(default) verifies the publication with no secrets. See
+`RELEASING.md` for the five required repository secrets and the
+release checklist. The public Kotlin API is frozen by the BCV
+`apiCheck` gate (`library/api/library.api`, facade only); run
+`:library:apiDump` in its own invocation after an intentional API
+change.
 
 ## License
 
