@@ -32,7 +32,7 @@ buildtool-jose4j = "0.9.6"
 buildtool-jdom2 = "2.0.6.1"
 buildtool-commons-lang3 = "3.18.0"
 buildtool-httpclient = "4.5.14"
-buildtool-jackson = "2.22.3"
+buildtool-jackson = "2.23.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
