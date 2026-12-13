@@ -76,7 +76,7 @@ mavenPublishing {
             "via Mozilla UniFFI (MPL-2.0), shipped as an AAR with native libraries " +
             "for arm64-v8a and x86_64."
         inceptionYear = "2026"
-        url = "https://github.com/auricvex/android-uniffi-template"
+        url = "https://github.com/auricvex-labs/android-uniffi-template"
         licenses {
             license {
                 name = "The Apache License, Version 2.0"
@@ -97,9 +97,9 @@ mavenPublishing {
             }
         }
         scm {
-            url = "https://github.com/auricvex/android-uniffi-template"
-            connection = "scm:git:git://github.com/auricvex/android-uniffi-template.git"
-            developerConnection = "scm:git:ssh://git@github.com/auricvex/android-uniffi-template.git"
+            url = "https://github.com/auricvex-labs/android-uniffi-template"
+            connection = "scm:git:git://github.com/auricvex-labs/android-uniffi-template.git"
+            developerConnection = "scm:git:ssh://git@github.com/auricvex-labs/android-uniffi-template.git"
         }
     }
     // Manual release: the deployment sits in the Central Portal until

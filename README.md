@@ -5,9 +5,9 @@ An Android library template with a Rust core exposed to Kotlin via
 once in Rust, generate the Kotlin bindings, ship an AAR.
 
 This is the library counterpart to
-[android-jetpack-compose-template](https://github.com/auricvex/android-jetpack-compose-template)
+[android-jetpack-compose-template](https://github.com/auricvex-labs/android-jetpack-compose-template)
 (for apps) and
-[rust-library-template](https://github.com/auricvex/rust-library-template)
+[rust-library-template](https://github.com/auricvex-labs/rust-library-template)
 (for pure Rust libraries). The example API mirrors the Rust template's
 `greet()` so the two feel familiar: `greet(name)` builds a `Greeting`,
 and `Greeter` is the stateful version of the same API.
@@ -36,7 +36,7 @@ to install the Rust-side tools.
 ## Getting started
 
 ```sh
-git clone https://github.com/auricvex/android-uniffi-template.git my-lib
+git clone https://github.com/auricvex-labs/android-uniffi-template.git my-lib
 cd my-lib
 scripts/rename.sh my-lib com.example.mylib
 just setup

@@ -12,7 +12,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 description = "An Android library template with a Rust core exposed to Kotlin via Mozilla UniFFI."
 authors = ["Ade M Ramdani <auricvex@gmail.com>"]
-repository = "https://github.com/auricvex/android-uniffi-template"
+repository = "https://github.com/auricvex-labs/android-uniffi-template"
 keywords = ["template", "library", "uniffi", "android"]
 categories = ["development-tools"]
 
