@@ -51,8 +51,8 @@ configurations.configureEach {
             // Dokka's runtime resolves jackson at the version Dokka was
             // built against (2.22.2, flagged); force the patched line.
             // Keep in step with buildtool-jackson in the version catalog.
-            "com.fasterxml.jackson.core:jackson-core:2.22.3",
-            "com.fasterxml.jackson.core:jackson-databind:2.22.3",
+            "com.fasterxml.jackson.core:jackson-core:2.23.0",
+            "com.fasterxml.jackson.core:jackson-databind:2.23.0",
             "com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.22.3",
             "com.fasterxml.jackson.module:jackson-module-kotlin:2.22.3",
             "com.fasterxml.jackson:jackson-bom:2.22.3",
