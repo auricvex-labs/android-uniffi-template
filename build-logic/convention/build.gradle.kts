@@ -14,7 +14,7 @@ dependencies {
     // plugins, applied by the library convention plugin. Mirror the
     // versions in libs.versions.toml and move them together.
     implementation("com.vanniktech.maven.publish:com.vanniktech.maven.publish.gradle.plugin:0.37.0")
-    implementation("org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin:2.3.0")
+    implementation("org.jetbrains.dokka:org.jetbrains.dokka.gradle.plugin:2.3.1")
     // Binary-compatibility-validator 0.18.2 and its runtime needs (see
     // the library convention plugin). AGP 9.5.3 itself is declared
     // explicitly so the convention plugin can rely on it.
